@@ -85,12 +85,15 @@ MIN_BOOK_WORDS = 500                # texts shorter than this are too short to a
 INK = "#1F1B16"
 CREAM = "#F6E9D6"                   # page and cloud background; matches assets/paper.webp
 OXBLOOD = "#7A1F2B"
+AQUA = "#85CED1"                    # Pantone Aqua Splash: surfaces only (fails contrast as text on cream)
 TEAL = "#1F6B66"                    # bookcloth teal, the page's cool accent
 BRASS = "#B08D57"
 
 # Colour schemes offered in the sidebar. Each gives the most frequent words the strongest colour.
 # "viridis", "cividis", "magma" and "plasma" are matplotlib colour maps, safe for colour-blind readers.
-COLOUR_STYLES = ["Library palette", "Shades of the book's colour", "viridis", "cividis", "magma", "plasma"]
+COLOUR_STYLES = ["Library palette", "Aqua & oxblood", "Shades of the book's colour", "viridis", "cividis", "magma", "plasma"]
+# Cloud background per scheme; schemes not listed use CREAM.
+CLOUD_BACKGROUNDS = {"Aqua & oxblood": AQUA}
 LIBRARY_PALETTE = [INK, OXBLOOD, "#9A6A3A"]   # most frequent -> least frequent; one warm hue family, no muddy green mid-tones
 COLOURMAP_LIGHTEST = 0.72           # stop before the pale end of a colour map; pale yellow is unreadable on cream
 

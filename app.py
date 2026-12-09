@@ -42,8 +42,8 @@ def cached_counts(text, extra_words):
 
 
 @st.cache_data(show_spinner=False)
-def cached_cloud(freqs, shape, accent, max_words, colours, horizontal):
-    return pictures.build_cloud(freqs, shape, accent, max_words, colours, horizontal)
+def cached_cloud(freqs, shape, accent, max_words, colours, horizontal, background):
+    return pictures.build_cloud(freqs, shape, accent, max_words, colours, horizontal, background)
 
 
 @st.cache_data(show_spinner=False)
@@ -85,6 +85,7 @@ def page_style_and_banner():
 /* Book header and results sit on soft paper cards, so the page has depth instead of one flat sheet */
 .st-key-book, .st-key-results { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
   padding: clamp(1rem, 2.2vw, 1.75rem); box-shadow: 0 1px 2px rgba(31,27,22,.04), 0 12px 32px -18px rgba(31,27,22,.25); }
+.st-key-results [data-testid="stImage"] img { border-radius: 12px; }
 .st-key-book img { border-radius: 6px; box-shadow: 0 10px 24px -12px rgba(31,27,22,.45); transition: transform .15s var(--ease); }
 .st-key-book img:hover { transform: translateY(-2px); }
 .st-key-book [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; align-items: center; }
@@ -99,6 +100,10 @@ def page_style_and_banner():
 .stDownloadButton button, .stButton button { min-height: 44px; transition: transform .12s var(--ease), background-color .15s, border-color .15s; }
 .stDownloadButton button:hover, .stButton button:hover { transform: translateY(-1px); border-color: var(--oxblood); color: var(--oxblood); background: rgba(122, 31, 43, .06); }
 .stDownloadButton button:active, .stButton button:active { transform: translateY(1px) scale(.985); transition-duration: .09s; }
+/* Aqua (Pantone Aqua Splash) means "saved": the ✓ chip and the switch track. Surfaces only, ink text on it. */
+.saved-chip { background: #85CED1; color: var(--ink); border-radius: 999px; padding: .1rem .55rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.saved-note { font-size: .85rem; color: #5A4E42; line-height: 1.5; }
+.st-key-saved_only label:has(input:checked) > span + div { background-color: #85CED1 !important; }
 :focus-visible { outline: 2px solid var(--oxblood) !important; outline-offset: 2px; }
 a { text-decoration-color: rgba(31,107,102,.35); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
@@ -138,9 +143,10 @@ def choose_book(catalog):
     Returns the chosen book's catalog row (with .name = its ID), or None."""
     saved = saved_ids()
     st.sidebar.subheader("Choose a book")
-    st.sidebar.caption(f"✓ = one of the {len(saved)} books saved in the app; these always work. "
-                       "Others download from Project Gutenberg, which can fail.")
-    saved_only = st.sidebar.toggle("Saved books only")
+    st.sidebar.markdown(f'<p class="saved-note"><span class="saved-chip">✓</span> = one of the {len(saved)} books '
+                        "saved in the app; these always work. Others download from Project Gutenberg, which can fail.</p>",
+                        unsafe_allow_html=True)
+    saved_only = st.sidebar.toggle("Saved books only", key="saved_only")
     query = st.sidebar.text_input("Search title, author or Gutenberg ID",
                                   placeholder="e.g. Middlemarch, Dickens, or 1342").strip()
     if saved_only:
@@ -206,9 +212,10 @@ def book_header(book, total, source):
         st.header(book["Title"])
         if book["Author"]:
             st.markdown(f"*{book['Author']}*")
-        st.markdown(f"**{total:,}** words &nbsp;·&nbsp; Gutenberg ID {book.name} &nbsp;·&nbsp; "
+        saved_tag = '<span class="saved-chip">✓ Saved in the app</span> &nbsp;' if source.startswith("data/") else ""
+        st.markdown(f"{saved_tag}**{total:,}** words &nbsp;·&nbsp; Gutenberg ID {book.name} &nbsp;·&nbsp; "
                     f"text from {source} &nbsp;·&nbsp; "
-                    f"[Open on gutenberg.org](https://www.gutenberg.org/ebooks/{book.name})")
+                    f"[Open on gutenberg.org](https://www.gutenberg.org/ebooks/{book.name})", unsafe_allow_html=True)
         if book["Subjects"]:
             st.caption("Subjects: " + book["Subjects"].replace(";", " ·"))
 
@@ -307,7 +314,9 @@ def main():
     tab_cloud, tab_freq = st.container(key="results").tabs(["Word cloud", "Word frequency"])
     with tab_cloud:
         with st.spinner("Drawing the word cloud…"):
-            png = cached_cloud(tuple(top), shape, accent, max_words, colours, horizontal)
+            background = S.CLOUD_BACKGROUNDS.get(colour_style, S.CREAM)
+            outline = S.OXBLOOD if background != S.CREAM else accent     # brass and teal outlines vanish on aqua
+            png = cached_cloud(tuple(top), shape, outline, max_words, colours, horizontal, background)
         st.image(png, width="stretch",
                  caption="Word size shows how often a word appears. Common words and the words you excluded are removed.")
         st.download_button("Download PNG", png, file_name=f"cloud_{book.name}.png", mime="image/png")

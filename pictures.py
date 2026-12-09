@@ -30,7 +30,9 @@ def word_colours(freqs, style, accent):
     style:  one of settings.COLOUR_STYLES
     accent: the genre colour, used by "Shades of the book's colour"
     """
-    if style == "Library palette":
+    if style == "Aqua & oxblood":                  # ink to oxblood only: lighter browns fade on aqua
+        cmap, lightest = LinearSegmentedColormap.from_list("aqua", [S.INK, S.OXBLOOD]), 1.0
+    elif style == "Library palette":
         cmap, lightest = LinearSegmentedColormap.from_list("library", S.LIBRARY_PALETTE), 1.0
     elif style == "Shades of the book's colour":
         pale = to_hex(0.55 * np.array(to_rgb(accent)) + 0.45 * np.array(to_rgb(S.CREAM)))
@@ -53,7 +55,7 @@ def load_mask(shape):
     return None
 
 
-def build_cloud(freqs, shape, accent, max_words, colours, horizontal):
+def build_cloud(freqs, shape, accent, max_words, colours, horizontal, background=S.CREAM):
     """Draw the word cloud and return it as PNG bytes.
 
     The words and their sizes come only from freqs (the counts), via generate_from_frequencies,
@@ -63,7 +65,7 @@ def build_cloud(freqs, shape, accent, max_words, colours, horizontal):
     wc = WordCloud(
         width=1200, height=700,                      # used only when there is no mask
         mask=mask,
-        background_color=S.CREAM,
+        background_color=background,
         max_words=max_words,
         prefer_horizontal=horizontal,                # share of horizontal words (settings.ANGLES)
         contour_width=2 if mask is not None else 0,  # outline of the shape
