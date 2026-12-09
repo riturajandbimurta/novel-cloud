@@ -75,7 +75,7 @@ FEATURED_BOOKS = {
 # Counting words
 # ---------------------------------------------------------------------------
 MIN_WORD_LENGTH = 3                 # shorter words ("of", "to") are not counted
-DEFAULT_EXCLUDED = "said, mr, mrs"  # starts in the "Words to exclude" box; readers can edit it
+DEFAULT_EXCLUDED = "said, mr, mrs, will, must, might, much, one, though, now, upon, never, every"  # filler words crowd out names; starts in the "Words to exclude" box; readers can edit it
 EXTRA_STOPWORDS = set()             # words to remove always, on top of WordCloud's English list
 MIN_BOOK_WORDS = 500                # texts shorter than this are too short to analyse
 
@@ -85,13 +85,13 @@ MIN_BOOK_WORDS = 500                # texts shorter than this are too short to a
 INK = "#1F1B16"
 CREAM = "#F6E9D6"                   # page and cloud background; matches assets/paper.webp
 OXBLOOD = "#7A1F2B"
-GREEN = "#2F4A3A"
+TEAL = "#1F6B66"                    # bookcloth teal, the page's cool accent
 BRASS = "#B08D57"
 
 # Colour schemes offered in the sidebar. Each gives the most frequent words the strongest colour.
 # "viridis", "cividis", "magma" and "plasma" are matplotlib colour maps, safe for colour-blind readers.
 COLOUR_STYLES = ["Library palette", "Shades of the book's colour", "viridis", "cividis", "magma", "plasma"]
-LIBRARY_PALETTE = [OXBLOOD, BRASS, GREEN, INK]   # most frequent -> least frequent
+LIBRARY_PALETTE = [INK, OXBLOOD, "#9A6A3A"]   # most frequent -> least frequent; one warm hue family, no muddy green mid-tones
 COLOURMAP_LIGHTEST = 0.72           # stop before the pale end of a colour map; pale yellow is unreadable on cream
 
 # ---------------------------------------------------------------------------
@@ -113,15 +113,15 @@ RANDOM_SEED = 42                    # same seed = same layout each time for the 
 GENRE_RULES = [
     (("horror", "gothic", "vampire", "ghost"), "bat", OXBLOOD),
     (("detective", "mystery", "crime"), "magnifying_glass", BRASS),
-    (("sea", "ship", "whaling", "pirate"), "ship", GREEN),
+    (("sea", "ship", "whaling", "pirate"), "ship", TEAL),
     (("love", "romance", "courtship", "manners"), "teacup", OXBLOOD),
     (("children", "fairy", "fantasy"), "pocket_watch", BRASS),
-    (("science fiction", "science"), "telescope", GREEN),
+    (("science fiction", "science"), "telescope", TEAL),
     (("poetry", "poems"), "quill", OXBLOOD),
     (("drama", "plays", "tragedy", "comedy"), "theatre_masks", BRASS),
-    (("history", "war", "biography"), "laurel_wreath", GREEN),
+    (("history", "war", "biography"), "laurel_wreath", TEAL),
     (("philosophy", "religion", "ethics"), "candle", BRASS),
-    (("adventure", "travel", "exploration"), "compass_rose", GREEN),
+    (("adventure", "travel", "exploration"), "compass_rose", TEAL),
 ]
 DEFAULT_SHAPE = ("open_book", INK)  # used when no rule matches, and when a shape's mask is missing
 

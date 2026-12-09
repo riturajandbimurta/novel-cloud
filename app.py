@@ -9,8 +9,6 @@ Streamlit reruns this whole file top to bottom every time the reader changes a c
 st.cache_data remembers results (the catalog, a downloaded book, a drawn cloud) so a rerun only
 redoes the steps whose inputs changed.
 """
-import base64
-
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -51,37 +49,75 @@ def cached_cover(book_id, title, author):
     return pictures.cover_image(book_id, title, author)
 
 
-@st.cache_data
-def image_as_data_url(path):
-    """Embed an image in the page's CSS (used for the banner and paper background)."""
-    return f"data:image/webp;base64,{base64.b64encode(path.read_bytes()).decode()}"
-
-
 # ---------------------------------------------------------------------------
 # Page parts
 # ---------------------------------------------------------------------------
 
 def page_style_and_banner():
-    """Fonts, paper background, and the banner with the app title set over its empty top-left."""
-    st.markdown(f"""
+    """Paper background and the banner with the app title set over its empty top-left.
+    Fonts and link colour live in .streamlit/config.toml; the two images are served from static/."""
+    st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500;600&display=swap');
-html, body, [class*="st-"], p, li, label, input, textarea, button {{ font-family: 'Inter', sans-serif; }}
-h1, h2, h3, h4 {{ font-family: 'Playfair Display', Georgia, serif !important; color: {S.INK}; }}
-[data-testid="stAppViewContainer"] {{ background-image: url('{image_as_data_url(S.ASSETS / "paper.webp")}'); background-size: 1024px; }}
-[data-testid="stHeader"] {{ background: transparent; }}
-[data-testid="stMetricValue"], [data-testid="stDataFrame"] {{ font-variant-numeric: tabular-nums; }}
-.hero {{ position: relative; height: clamp(190px, 24vw, 330px); margin: -1rem 0 1rem; }}
-.hero .art {{ position: absolute; inset: 0; background: url('{image_as_data_url(S.ASSETS / "banner.webp")}') right bottom / auto 100% no-repeat; }}
-.hero h1 {{ position: absolute; left: 0; top: 18%; margin: 0; font-size: clamp(1.7rem, 3.4vw, 2.9rem); line-height: 1.1; max-width: 55%; z-index: 1; }}
-@media (max-width: 600px) {{
-  .hero {{ height: auto; }}
-  .hero h1 {{ position: static; max-width: none; margin-bottom: .3rem; }}
-  .hero .art {{ position: static; height: 46vw; background-position: center bottom; background-size: cover; }}
-}}
+/* Paper and ink, with teal as the one cool accent (bookcloth teal beside the oxblood). */
+:root { --teal: #1F6B66; --oxblood: #7A1F2B; --ink: #1F1B16;
+        --card: rgba(255, 250, 242, .72); --line: rgba(31, 27, 22, .10); --ease: cubic-bezier(.2, .8, .2, 1); }
+[data-testid="stAppViewContainer"] { background-image: url('app/static/paper.webp'); background-size: 1024px; }
+[data-testid="stHeader"] { background: rgba(246, 233, 214, .92); }
+[data-testid="stMainBlockContainer"] { max-width: 1240px; padding: 3.5rem clamp(1rem, 4vw, 3rem) 3rem; }
+[data-testid="stMetricValue"], [data-testid="stDataFrame"] { font-variant-numeric: tabular-nums; }
+[data-testid="stMetricValue"] { color: var(--teal); }
+
+/* Sidebar: a teal spine on the left edge and teal section labels */
+[data-testid="stSidebar"] { border-right: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--teal); }
+[data-testid="stSidebar"] h3 { color: var(--teal); font-size: 1.05rem; letter-spacing: .01em; }
+
+/* Hero: enters once on load */
+.hero { position: relative; height: clamp(150px, 17vw, 230px); margin: -1.5rem 0 1rem; animation: enter .7s var(--ease) both; }
+/* the banner's cream is peachier than the paper; this pulls it to the paper's tone so no tinted box shows */
+.hero .art { position: absolute; inset: 0 0 0 50%; background: url('app/static/banner.webp') right bottom / contain no-repeat; filter: saturate(.6) brightness(1.04); }
+.hero .title { position: absolute; left: 0; top: 16%; max-width: 48%; z-index: 1; }
+.hero h1 { margin: 0; padding: 0; font-size: clamp(1.8rem, 3.2vw, 2.8rem); line-height: 1.08; }
+.hero .title p { margin: .8rem 0 0; padding-top: .6rem; border-top: 2px solid var(--teal); max-width: 22rem; color: #5A4E42; font-size: .95rem; }
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+
+/* Book header and results sit on soft paper cards, so the page has depth instead of one flat sheet */
+.st-key-book, .st-key-results { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: clamp(1rem, 2.2vw, 1.75rem); box-shadow: 0 1px 2px rgba(31,27,22,.04), 0 12px 32px -18px rgba(31,27,22,.25); }
+.st-key-book img { border-radius: 6px; box-shadow: 0 10px 24px -12px rgba(31,27,22,.45); transition: transform .15s var(--ease); }
+.st-key-book img:hover { transform: translateY(-2px); }
+.st-key-book [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; align-items: center; }
+.st-key-book [data-testid="stColumn"] { min-width: 0; flex: 1 1 0; }
+.st-key-book [data-testid="stColumn"]:first-child { flex: 0 0 auto; width: auto; }
+.st-key-book h2 { overflow-wrap: anywhere; }
+
+/* Actions stay oxblood (one action colour); teal marks structure: spine, labels, rule, links, figures.
+   Buttons step on hover and press on click (150ms in, 120ms out, 90ms press). */
+[data-testid="stTab"] { min-height: 44px; }
+[data-testid="stTab"][aria-selected="true"] p { font-weight: 600; }
+.stDownloadButton button, .stButton button { min-height: 44px; transition: transform .12s var(--ease), background-color .15s, border-color .15s; }
+.stDownloadButton button:hover, .stButton button:hover { transform: translateY(-1px); border-color: var(--oxblood); color: var(--oxblood); background: rgba(122, 31, 43, .06); }
+.stDownloadButton button:active, .stButton button:active { transform: translateY(1px) scale(.985); transition-duration: .09s; }
+:focus-visible { outline: 2px solid var(--oxblood) !important; outline-offset: 2px; }
+a { text-decoration-color: rgba(31,107,102,.35); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+
+/* Phones: title, then art, then the book row with a small cover beside the title */
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding-top: 4.5rem; }
+  .hero { height: auto; margin-top: 0; }
+  .hero .title { position: static; max-width: none; margin-bottom: .75rem; }
+  .hero .art { position: static; height: 40vw; background-position: center bottom; background-size: cover; }
+  .st-key-book [data-testid="stHorizontalBlock"] { gap: 1rem; align-items: flex-start; }
+  .st-key-book [data-testid="stColumn"]:first-child { flex: 0 0 84px; }
+  .st-key-book img { width: 84px !important; }
+  .st-key-book [data-testid="stCaptionContainer"] { display: none; }
+  .st-key-book h2 { font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 <div class="hero">
-  <h1>Project Gutenberg<br>Word Clouds</h1>
+  <div class="title"><h1>Project Gutenberg<br>Word Clouds</h1>
+  <p>Pick a classic and see which words it leans on most.</p></div>
   <div class="art" role="img" aria-label="Engraving of open books on a library desk, their pages turning into birds"></div>
 </div>
 """, unsafe_allow_html=True)
@@ -141,10 +177,10 @@ def choose_shape(book):
 
 
 def book_header(book, total, source):
-    left, right = st.columns([1, 3], gap="large")
+    left, right = st.container(key="book").columns([1, 5], gap="large")
     with left:
         cover, is_gutenberg_cover = cached_cover(book.name, book["Title"], book["Author"])
-        st.image(cover, width="stretch",
+        st.image(cover, width=140,    # fixed: "stretch" blew the small cover up to full width on phones
                  caption="Cover from Project Gutenberg" if is_gutenberg_cover else f"Title plate for {book['Title']}")
     with right:
         st.header(book["Title"])
@@ -250,7 +286,7 @@ def main():
     book_header(book, total, source)
     top = counts.most_common(max_words)
     colours = pictures.word_colours(top, colour_style, accent)     # one colour scale for cloud and chart
-    tab_cloud, tab_freq = st.tabs(["Word cloud", "Word frequency"])
+    tab_cloud, tab_freq = st.container(key="results").tabs(["Word cloud", "Word frequency"])
     with tab_cloud:
         with st.spinner("Drawing the word cloud…"):
             png = cached_cloud(tuple(top), shape, accent, max_words, colours, horizontal)
