@@ -105,6 +105,8 @@ def page_style_and_banner():
 .saved-chip { background: #85CED1; color: var(--ink); border-radius: 999px; padding: .1rem .55rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
 .saved-note { font-size: .85rem; color: #5A4E42; line-height: 1.5; }
 .st-key-saved_only label:has(input:checked) > span + div { background-color: #85CED1 !important; }
+/* Streamlit's "Press Enter to apply" sits on top of the text in narrow sidebar boxes; the hint lives in the ? tooltip */
+[data-testid="InputInstructions"] { display: none; }
 :focus-visible { outline: 2px solid var(--oxblood) !important; outline-offset: 2px; }
 a { text-decoration-color: rgba(31,107,102,.35); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
@@ -182,7 +184,8 @@ def cloud_settings():
     st.sidebar.subheader("Word cloud settings")
     low, high, start = S.MAX_WORDS
     max_words = st.sidebar.slider("Maximum words", low, high, start, step=25)
-    excluded = st.sidebar.text_input("Words to exclude (comma-separated)", S.DEFAULT_EXCLUDED)
+    excluded = st.sidebar.text_input("Words to exclude (comma-separated)", S.DEFAULT_EXCLUDED,
+                                     help="Separate words with commas. Press Enter or click outside the box to apply.")
     colour_style = st.sidebar.selectbox(
         "Colour scheme", S.COLOUR_STYLES,
         help="Stronger colours mark more frequent words. The bar chart uses the same colours.")
