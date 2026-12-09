@@ -78,7 +78,8 @@ def page_style_and_banner():
 /* the banner's cream is peachier than the paper; this pulls it to the paper's tone so no tinted box shows */
 .hero .art { position: absolute; inset: 0 0 0 50%; background: url('app/static/banner.webp') right bottom / contain no-repeat; filter: saturate(.6) brightness(1.04); }
 .hero .title { position: absolute; left: 0; top: 16%; max-width: 48%; z-index: 1; }
-.hero h1 { margin: 0; padding: 0; font-size: clamp(1.8rem, 3.2vw, 2.8rem); line-height: 1.08; }
+.hero h1 { margin: 0; padding: 0; font-size: clamp(1.8rem, 3.2vw, 2.8rem); line-height: 1.08; letter-spacing: -.015em; }
+.author { margin: -.4rem 0 .6rem; font-size: 1.05rem; color: #5A4E42; }
 .hero .title p { margin: .8rem 0 0; padding-top: .6rem; border-top: 2px solid var(--teal); max-width: 22rem; color: #5A4E42; font-size: .95rem; }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
 
@@ -211,7 +212,7 @@ def book_header(book, total, source):
     with right:
         st.header(book["Title"])
         if book["Author"]:
-            st.markdown(f"*{book['Author']}*")
+            st.markdown(f'<p class="author">by {book["Author"]}</p>', unsafe_allow_html=True)
         saved_tag = '<span class="saved-chip">✓ Saved in the app</span> &nbsp;' if source.startswith("data/") else ""
         st.markdown(f"{saved_tag}**{total:,}** words &nbsp;·&nbsp; Gutenberg ID {book.name} &nbsp;·&nbsp; "
                     f"text from {source} &nbsp;·&nbsp; "
