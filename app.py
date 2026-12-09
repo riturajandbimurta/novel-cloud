@@ -85,33 +85,56 @@ def page_style_and_banner():
 @keyframes blurRise { from { opacity: 0; transform: translateY(22px); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes fadeRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes settle { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
-@keyframes drift { to { transform: translateY(-5px); } }
+@keyframes drift { to { transform: translateY(-8px); } }
 .hero h1 .line { display: block; animation: blurRise .9s var(--rise) both; }
 .hero h1 .line + .line { animation-delay: .12s; }
 .hero [data-testid="stHeaderActionElements"] { display: none; }   /* Streamlit's anchor icon would add a third line */
 .hero .title p { animation: fadeRise .9s var(--rise) .3s both; }
 .hero .art { animation: settle 1.4s var(--rise) both, drift 7s ease-in-out 1.4s infinite alternate; }   /* pages slowly lift */
-.st-key-book { animation: fadeRise .8s var(--rise) .4s both; }
-.st-key-results { animation: fadeRise .8s var(--rise) .55s both; }
+[class*="st-key-book-"] { animation: fadeRise .8s var(--rise) .4s both; }
+[class*="st-key-results-"] { animation: fadeRise .8s var(--rise) .55s both; }
+/* Lamp light: a warm glow over the banner's lamp that slowly breathes */
+.hero .art::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 86% 30%, rgba(255, 196, 92, .55), rgba(255, 196, 92, 0) 20%);
+  animation: glow 4.5s ease-in-out infinite alternate; }
+@keyframes glow { from { opacity: .35; } to { opacity: 1; } }
+/* Stats strip: three real numbers rise in one after another */
+.stats { display: flex; flex-wrap: wrap; gap: .75rem; margin: .2rem 0 1rem; }
+.stat { flex: 1 1 9rem; min-width: 0; padding: .7rem .9rem; border-radius: 12px; background: rgba(31, 107, 102, .07);
+  border: 1px solid rgba(31, 107, 102, .14); animation: fadeRise .7s var(--rise) both; }
+.stat:nth-child(2) { animation-delay: .1s; } .stat:nth-child(3) { animation-delay: .2s; }
+.stat b { display: block; font-family: Literata, Georgia, serif; font-weight: 600; font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  line-height: 1.15; color: var(--teal); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat span { font-size: .8rem; color: #5A4E42; }
+/* Tabs: the panel fades up when you switch */
+[data-testid="stTabPanel"] { animation: fadeRise .45s var(--rise) both; }
+/* Cards lift 2px on hover */
+[class*="st-key-book-"], [class*="st-key-results-"] { transition: transform .25s var(--rise), box-shadow .25s var(--rise); }
+[class*="st-key-book-"]:hover, [class*="st-key-results-"]:hover { transform: translateY(-2px);
+  box-shadow: 0 1px 2px rgba(31,27,22,.05), 0 20px 40px -20px rgba(31,27,22,.32); }
+/* The Saved tag catches the light every few seconds */
+.saved-chip { background-image: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%);
+  background-size: 250% 100%; background-repeat: no-repeat; animation: shine 3.5s ease-in-out 1.2s infinite; }
+@keyframes shine { 0% { background-position: 130% 0; } 40%, 100% { background-position: -30% 0; } }
 /* Streamlit dims the page to 33% while it recomputes; a gentler dim keeps it feeling live */
 [data-stale="true"] { opacity: .72 !important; transition: opacity .3s; }
 
 /* Book header and results sit on soft paper cards, so the page has depth instead of one flat sheet */
-.st-key-book, .st-key-results { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+[class*="st-key-book-"], [class*="st-key-results-"] { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
   padding: clamp(1rem, 2.2vw, 1.75rem); box-shadow: 0 1px 2px rgba(31,27,22,.04), 0 12px 32px -18px rgba(31,27,22,.25); }
-.st-key-results [data-testid="stImage"] { overflow: hidden; border-radius: 12px; }
-.st-key-results [data-testid="stImage"] img { border-radius: 12px; animation: blurRise 1s var(--rise) both; transition: transform .6s var(--rise); }
-.st-key-results [data-testid="stImage"] img:hover { transform: scale(1.02); }
+[class*="st-key-results-"] [data-testid="stImage"] { overflow: hidden; border-radius: 12px; }
+[class*="st-key-results-"] [data-testid="stImage"] img { border-radius: 12px; animation: blurRise 1s var(--rise) both; transition: transform .6s var(--rise); }
+[class*="st-key-results-"] [data-testid="stImage"] img:hover { transform: scale(1.02); }
 /* Signature: the cover stands half-turned like a book pulled from the shelf, its spine edge showing; hover turns it to face you */
-.st-key-book [data-testid="stImage"] { perspective: 900px; }
-.st-key-book img { border-radius: 2px 6px 6px 2px; border-left: 5px solid #3B2B22; transform-origin: left center;
+[class*="st-key-book-"] [data-testid="stImage"] { perspective: 900px; }
+[class*="st-key-book-"] img { border-radius: 2px 6px 6px 2px; border-left: 5px solid #3B2B22; transform-origin: left center;
   transform: rotateY(16deg) rotateZ(-1.5deg); box-shadow: 14px 16px 28px -14px rgba(31,27,22,.55);
   transition: transform .7s var(--rise), box-shadow .7s var(--rise); }
-.st-key-book img:hover { transform: rotateY(0) translateY(-4px) scale(1.03); box-shadow: 0 24px 36px -16px rgba(31,27,22,.5); }
-.st-key-book [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; align-items: center; }
-.st-key-book [data-testid="stColumn"] { min-width: 0; flex: 1 1 0; }
-.st-key-book [data-testid="stColumn"]:first-child { flex: 0 0 auto; width: auto; }
-.st-key-book h2 { overflow-wrap: anywhere; }
+[class*="st-key-book-"] img:hover { transform: rotateY(0) translateY(-4px) scale(1.03); box-shadow: 0 24px 36px -16px rgba(31,27,22,.5); }
+[class*="st-key-book-"] [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; align-items: center; }
+[class*="st-key-book-"] [data-testid="stColumn"] { min-width: 0; flex: 1 1 0; }
+[class*="st-key-book-"] [data-testid="stColumn"]:first-child { flex: 0 0 auto; width: auto; }
+[class*="st-key-book-"] h2 { overflow-wrap: anywhere; }
 
 /* Actions stay oxblood (one action colour); teal marks structure: spine, labels, rule, links, figures.
    Buttons step on hover and press on click (150ms in, 120ms out, 90ms press). */
@@ -121,7 +144,7 @@ def page_style_and_banner():
 .stDownloadButton button:hover, .stButton button:hover { transform: translateY(-1px); border-color: var(--oxblood); color: var(--oxblood); background: rgba(122, 31, 43, .06); }
 .stDownloadButton button:active, .stButton button:active { transform: translateY(1px) scale(.985); transition-duration: .09s; }
 /* Aqua (Pantone Aqua Splash) means "saved": the ✓ chip and the switch track. Surfaces only, ink text on it. */
-.saved-chip { background: #85CED1; color: var(--ink); border-radius: 999px; padding: .1rem .55rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.saved-chip { background-color: #85CED1; color: var(--ink); border-radius: 999px; padding: .1rem .55rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
 .saved-note { font-size: .85rem; color: #5A4E42; line-height: 1.5; }
 .st-key-saved_only label:has(input:checked) > span + div { background-color: #85CED1 !important; }
 /* Streamlit's "Press Enter to apply" sits on top of the text in narrow sidebar boxes; the hint lives in the ? tooltip */
@@ -136,11 +159,14 @@ a:hover { text-decoration-color: currentColor; }
   .hero { height: auto; margin-top: 0; }
   .hero .title { position: static; max-width: none; margin-bottom: .75rem; }
   .hero .art { position: static; height: 40vw; background-position: center bottom; background-size: cover; }
-  .st-key-book [data-testid="stHorizontalBlock"] { gap: 1rem; align-items: flex-start; }
-  .st-key-book [data-testid="stColumn"]:first-child { flex: 0 0 84px; }
-  .st-key-book img { width: 84px !important; }
-  .st-key-book [data-testid="stCaptionContainer"] { display: none; }
-  .st-key-book h2 { font-size: 1.5rem; }
+  [class*="st-key-book-"] [data-testid="stHorizontalBlock"] { gap: 1rem; align-items: flex-start; }
+  [class*="st-key-book-"] [data-testid="stColumn"]:first-child { flex: 0 0 84px; }
+  [class*="st-key-book-"] img { width: 84px !important; }
+  [class*="st-key-book-"] [data-testid="stCaptionContainer"] { display: none; }
+  [class*="st-key-book-"] h2 { font-size: 1.5rem; }
+  .stats { gap: .35rem; }
+  .stat { flex-basis: 100%; padding: .35rem .6rem; display: flex; align-items: baseline; gap: .45rem; }
+  .stat b { font-size: 1.05rem; display: inline; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -225,8 +251,9 @@ def choose_shape(book):
     return shape, shapes[shape]
 
 
-def book_header(book, total, source):
-    left, right = st.container(key="book").columns([1, 5], gap="large")
+def book_header(book, total, source, counts):
+    # key per book: a new book mounts a new container, so the entrance animation plays again
+    left, right = st.container(key=f"book-{book.name}").columns([1, 5], gap="large")
     with left:
         cover, is_gutenberg_cover = cached_cover(book.name, book["Title"], book["Author"])
         st.image(cover, width=140,    # fixed: "stretch" blew the small cover up to full width on phones
@@ -235,8 +262,13 @@ def book_header(book, total, source):
         st.header(book["Title"])
         if book["Author"]:
             st.markdown(f'<p class="author">by {book["Author"]}</p>', unsafe_allow_html=True)
+        top_word, top_count = counts.most_common(1)[0]
+        st.markdown(f'<div class="stats"><div class="stat"><b>{total:,}</b><span>words in the book</span></div>'
+                    f'<div class="stat"><b>{len(counts):,}</b><span>different words counted</span></div>'
+                    f'<div class="stat"><b>{top_word}</b><span>most used, {top_count:,} times</span></div></div>',
+                    unsafe_allow_html=True)
         saved_tag = '<span class="saved-chip">✓ Saved in the app</span> &nbsp;' if source.startswith("data/") else ""
-        st.markdown(f"{saved_tag}**{total:,}** words &nbsp;·&nbsp; Gutenberg ID {book.name} &nbsp;·&nbsp; "
+        st.markdown(f"{saved_tag}Gutenberg ID {book.name} &nbsp;·&nbsp; "
                     f"text from {source} &nbsp;·&nbsp; "
                     f"[Open on gutenberg.org](https://www.gutenberg.org/ebooks/{book.name})", unsafe_allow_html=True)
         if book["Subjects"]:
@@ -246,9 +278,6 @@ def book_header(book, total, source):
 def frequency_tab(counts, total, colours, book_id):
     low, high, start = S.CHART_WORDS
     n = st.slider("Words to show", low, high, start)
-    c1, c2 = st.columns(2)
-    c1.metric("Total words", f"{total:,}")
-    c2.metric("Unique words (after removals)", f"{len(counts):,}")
 
     df = pd.DataFrame(counts.most_common(n), columns=["Word", "Count"])
     df["per10k"] = (df["Count"] / total * 10_000).round(1)    # how often per 10,000 words of the book
@@ -331,10 +360,10 @@ def main():
         st.stop()
 
     # Show the results
-    book_header(book, total, source)
+    book_header(book, total, source, counts)
     top = counts.most_common(max_words)
     colours = pictures.word_colours(top, colour_style, accent)     # one colour scale for cloud and chart
-    tab_cloud, tab_freq = st.container(key="results").tabs(["Word cloud", "Word frequency"])
+    tab_cloud, tab_freq = st.container(key=f"results-{book.name}").tabs(["Word cloud", "Word frequency"])
     with tab_cloud:
         with st.spinner("Drawing the word cloud…"):
             background = S.CLOUD_BACKGROUNDS.get(colour_style, S.CREAM)
