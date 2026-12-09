@@ -62,7 +62,7 @@ def page_style_and_banner():
 <style>
 /* Paper and ink, with teal as the one cool accent (bookcloth teal beside the oxblood). */
 :root { --teal: #1F6B66; --oxblood: #7A1F2B; --ink: #1F1B16;
-        --card: rgba(255, 250, 242, .72); --line: rgba(31, 27, 22, .10); --ease: cubic-bezier(.2, .8, .2, 1); }
+        --card: rgba(255, 250, 242, .72); --line: rgba(31, 27, 22, .10); --ease: cubic-bezier(.2, .8, .2, 1); --rise: cubic-bezier(.22, 1, .36, 1); }
 [data-testid="stAppViewContainer"] { background-image: url('app/static/paper.webp'); background-size: 1024px; }
 [data-testid="stHeader"] { background: rgba(246, 233, 214, .92); }
 [data-testid="stMainBlockContainer"] { max-width: 1240px; padding: 3.5rem clamp(1rem, 4vw, 3rem) 3rem; }
@@ -74,21 +74,40 @@ def page_style_and_banner():
 [data-testid="stSidebar"] h3 { color: var(--teal); font-size: 1.05rem; letter-spacing: .01em; }
 
 /* Hero: enters once on load */
-.hero { position: relative; height: clamp(150px, 17vw, 230px); margin: -1.5rem 0 1rem; animation: enter .7s var(--ease) both; }
+.hero { position: relative; height: clamp(150px, 17vw, 230px); margin: -1.5rem 0 1rem; }
 /* the banner's cream is peachier than the paper; this pulls it to the paper's tone so no tinted box shows */
 .hero .art { position: absolute; inset: 0 0 0 50%; background: url('app/static/banner.webp') right bottom / contain no-repeat; filter: saturate(.6) brightness(1.04); }
 .hero .title { position: absolute; left: 0; top: 16%; max-width: 48%; z-index: 1; }
 .hero h1 { margin: 0; padding: 0; font-size: clamp(1.8rem, 3.2vw, 2.8rem); line-height: 1.08; letter-spacing: -.015em; }
 .author { margin: -.4rem 0 .6rem; font-size: 1.05rem; color: #5A4E42; }
 .hero .title p { margin: .8rem 0 0; padding-top: .6rem; border-top: 2px solid var(--teal); max-width: 22rem; color: #5A4E42; font-size: .95rem; }
-@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+/* Motion layer (from MotionSites "Shelf Hero": paper, tactile, a book turned towards you). CSS only, plays once on load. */
+@keyframes blurRise { from { opacity: 0; transform: translateY(22px); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes fadeRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes drift { to { transform: translateY(-5px); } }
+.hero h1 .line { display: block; animation: blurRise .9s var(--rise) both; }
+.hero h1 .line + .line { animation-delay: .12s; }
+.hero [data-testid="stHeaderActionElements"] { display: none; }   /* Streamlit's anchor icon would add a third line */
+.hero .title p { animation: fadeRise .9s var(--rise) .3s both; }
+.hero .art { animation: settle 1.4s var(--rise) both, drift 7s ease-in-out 1.4s infinite alternate; }   /* pages slowly lift */
+.st-key-book { animation: fadeRise .8s var(--rise) .4s both; }
+.st-key-results { animation: fadeRise .8s var(--rise) .55s both; }
+/* Streamlit dims the page to 33% while it recomputes; a gentler dim keeps it feeling live */
+[data-stale="true"] { opacity: .72 !important; transition: opacity .3s; }
 
 /* Book header and results sit on soft paper cards, so the page has depth instead of one flat sheet */
 .st-key-book, .st-key-results { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
   padding: clamp(1rem, 2.2vw, 1.75rem); box-shadow: 0 1px 2px rgba(31,27,22,.04), 0 12px 32px -18px rgba(31,27,22,.25); }
-.st-key-results [data-testid="stImage"] img { border-radius: 12px; }
-.st-key-book img { border-radius: 6px; box-shadow: 0 10px 24px -12px rgba(31,27,22,.45); transition: transform .15s var(--ease); }
-.st-key-book img:hover { transform: translateY(-2px); }
+.st-key-results [data-testid="stImage"] { overflow: hidden; border-radius: 12px; }
+.st-key-results [data-testid="stImage"] img { border-radius: 12px; animation: blurRise 1s var(--rise) both; transition: transform .6s var(--rise); }
+.st-key-results [data-testid="stImage"] img:hover { transform: scale(1.02); }
+/* Signature: the cover stands half-turned like a book pulled from the shelf, its spine edge showing; hover turns it to face you */
+.st-key-book [data-testid="stImage"] { perspective: 900px; }
+.st-key-book img { border-radius: 2px 6px 6px 2px; border-left: 5px solid #3B2B22; transform-origin: left center;
+  transform: rotateY(16deg) rotateZ(-1.5deg); box-shadow: 14px 16px 28px -14px rgba(31,27,22,.55);
+  transition: transform .7s var(--rise), box-shadow .7s var(--rise); }
+.st-key-book img:hover { transform: rotateY(0) translateY(-4px) scale(1.03); box-shadow: 0 24px 36px -16px rgba(31,27,22,.5); }
 .st-key-book [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; align-items: center; }
 .st-key-book [data-testid="stColumn"] { min-width: 0; flex: 1 1 0; }
 .st-key-book [data-testid="stColumn"]:first-child { flex: 0 0 auto; width: auto; }
@@ -126,7 +145,7 @@ a:hover { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 <div class="hero">
-  <div class="title"><h1>Project Gutenberg<br>Word Clouds</h1>
+  <div class="title"><h1><span class="line">Project Gutenberg</span><span class="line">Word Clouds</span></h1>
   <p>Pick a classic and see which words it leans on most.</p></div>
   <div class="art" role="img" aria-label="Engraving of open books on a library desk, their pages turning into birds"></div>
 </div>
