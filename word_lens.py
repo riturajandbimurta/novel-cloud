@@ -34,7 +34,22 @@ CSS = """
 /* the cloud, with a spotlight that dims every word except the one under the pointer */
 .stage { position: relative; overflow: hidden; border-radius: 14px; animation: rise 1s cubic-bezier(.22,1,.36,1) both; }
 .stage img { display: block; width: 100%; height: auto; }
-.hits { position: absolute; inset: 0; }
+.stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* Water touch: rings spread from the fingertip (and trail it while you slide across the words) */
+.ripple { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; pointer-events: none; z-index: 3;
+  background: radial-gradient(circle, rgba(133,206,209,.38) 0 36%, rgba(133,206,209,0) 64%);
+  border: 2.5px solid rgba(31,107,102,.62); animation: ripple .8s cubic-bezier(.2,.8,.2,1) forwards; }
+.ripple::after { content: ""; position: absolute; inset: 20px; border-radius: 50%; border: 1.5px solid rgba(133,206,209,.85);
+  animation: ripple .8s .09s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ripple { from { transform: scale(.15); opacity: .95; } to { transform: scale(1.4); opacity: 0; } }
+/* Magic: specks of lamplight (gold) and aqua float up from each touch and fade, like dust in a reading lamp's beam */
+.mote { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; pointer-events: none; z-index: 4;
+  background: radial-gradient(circle, #FFF6D8 0 30%, var(--c) 60%, transparent 72%); box-shadow: 0 0 10px 2px var(--c);
+  animation: mote 1.1s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes mote { from { transform: translate(0, 0) scale(.6); opacity: 0; } 15% { opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
+.stage.scrub .spot { transition: left .1s, top .1s, width .1s, height .1s, opacity .2s; }
+.hits { position: absolute; inset: 0; touch-action: pan-y pinch-zoom; }   /* a finger on the cloud still scrolls the page */
 .hit { position: absolute; cursor: pointer; border-radius: 4px; }
 .spot { position: absolute; border-radius: 8px; pointer-events: none; opacity: 0;
   box-shadow: 0 0 0 2px rgba(122,31,43,.65), 0 0 0 9999px rgba(246,233,214,.66);
@@ -89,7 +104,13 @@ button:focus-visible { outline: 2px solid #7A1F2B; outline-offset: 2px; }
 @keyframes swap { from { opacity: 0; transform: translateY(6px); } }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes float { to { transform: translate(-14px, 12px) scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Phones and tablets: blur and endless motion repaint on every scroll frame, which made scrolling stutter */
+@media (hover: none), (max-width: 640px) {
+  .orb { animation: none; filter: blur(18px); }
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,255,255,.82); }
+  .spot { transition: opacity .2s; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .ripple, .mote { display: none; } }
 """
 
 JS = """
@@ -125,7 +146,7 @@ export default function (component) {
       <p class="small">${w[6] === 1 ? 'The most used word in the book' : share + '% as often as “' + esc(data.topWord) + '”'}</p>
       <div class="actions">
         <button class="btn" data-exclude="${esc(w[0])}">Exclude this word</button>
-        ${pinned ? '<button class="btn quiet" data-unpin>Back to top words</button>' : ''}
+        ${pinned ? '<button class="btn quiet" data-unpin>✕ Unpin word</button>' : ''}
       </div>`;
     body.style.animation = 'none'; body.offsetHeight; body.style.animation = '';
   }
@@ -134,21 +155,68 @@ export default function (component) {
     stage.classList.remove('on', 'pinned');
     body.innerHTML = `
       <p class="eyebrow">Word lens</p>
-      <p class="hint">Hover a word in the cloud to see its numbers. Tap or click to pin it.</p>
+      <p class="hint">Hover or tap a word to see its numbers. On a phone, touch and hold, then slide across the cloud. Tap again, tap empty space or press Esc to let go.</p>
       <ol class="top">${words.slice(0, 5).map(w =>
         `<li><button data-word="${esc(w[0])}"><span class="n">${w[6]}</span><span>${esc(w[0])}</span><span class="c">${fmt(w[5])}</span></button></li>`).join('')}</ol>`;
   }
 
-  hits.onmouseover = e => { const h = e.target.closest('.hit'); if (h && !pinned) show(words[h.dataset.i]); };
-  stage.onmouseleave = () => { if (!pinned) rest(); };
-  hits.onclick = e => {
-    const h = e.target.closest('.hit'); if (!h) return;
-    pinned = words[h.dataset.i]; stage.classList.add('pinned'); show(pinned);
+  const unpin = () => { pinned = null; rest(); };
+  // hover previews only for a real mouse; on touch, a tap pins (so scrolling never flips the panel)
+  hits.onpointerover = e => { if (e.pointerType !== 'mouse' || pinned) return; const h = e.target.closest('.hit'); if (h) show(words[h.dataset.i]); };
+  stage.onpointerleave = e => { if (e.pointerType === 'mouse' && !pinned) rest(); };
+  // --- water touch: tap = one ripple; touch-and-hold then slide = scrub across words (the page holds still) ---
+  const shadow = stage.getRootNode();
+  const ripple = (x, y) => {
+    const r = stage.getBoundingClientRect(), d = document.createElement('span');
+    d.className = 'ripple'; d.style.left = (x - r.left) + 'px'; d.style.top = (y - r.top) + 'px';
+    stage.appendChild(d); setTimeout(() => d.remove(), 1000);
+    for (let i = 0; i < 3; i++) {                                   // three specks of light per ripple
+      const m = document.createElement('span'); m.className = 'mote';
+      m.style.left = d.style.left; m.style.top = d.style.top;
+      m.style.setProperty('--c', Math.random() < .6 ? 'rgba(255,196,92,.9)' : 'rgba(133,206,209,.95)');
+      m.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); m.style.setProperty('--dy', -(30 + Math.random() * 50) + 'px');
+      stage.appendChild(m); setTimeout(() => m.remove(), 1200);
+    }
   };
+  const wordAt = (x, y) => {
+    const el = (shadow.elementFromPoint ? shadow : document).elementFromPoint(x, y);
+    const h = el && el.closest && el.closest('.hit'); return h ? words[h.dataset.i] : null;
+  };
+  const pin = w => { if (w && w !== pinned) { pinned = w; stage.classList.add('pinned'); show(w); } };
+  let hold = 0, scrub = false, sx = 0, sy = 0, lastRipple = 0, lastTouch = 0, swallowClick = false;
+  stage.ontouchstart = e => {
+    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; lastTouch = performance.now(); ripple(sx, sy);
+    hold = setTimeout(() => { scrub = true; stage.classList.add('scrub'); navigator.vibrate && navigator.vibrate(8); pin(wordAt(sx, sy)); }, 260);
+  };
+  stage.ontouchmove = e => {               // a property handler on an element is not passive, so preventDefault works
+    const t = e.touches[0];
+    if (!scrub) { if (Math.hypot(t.clientX - sx, t.clientY - sy) > 8) clearTimeout(hold); return; }   // moved early: it is a scroll
+    e.preventDefault();
+    const now = performance.now(); if (now - lastRipple > 70) { ripple(t.clientX, t.clientY); lastRipple = now; }
+    pin(wordAt(t.clientX, t.clientY));
+  };
+  stage.ontouchend = stage.ontouchcancel = () => {
+    clearTimeout(hold);
+    if (scrub) { scrub = false; stage.classList.remove('scrub'); swallowClick = true; setTimeout(() => swallowClick = false, 400); }
+  };
+  stage.onclick = e => {
+    if (swallowClick) return;                                       // the tap that ends a scrub keeps the word pinned
+    if (performance.now() - lastTouch > 600) ripple(e.clientX, e.clientY);   // mouse clicks ripple too (touch already did)
+    const h = e.target.closest('.hit');
+    if (!h) { if (pinned) unpin(); return; }                       // empty spot: let go
+    const w = words[h.dataset.i];
+    if (pinned === w) { unpin(); return; }                          // same word again: let go
+    pinned = w; stage.classList.add('pinned'); show(pinned);
+  };
+  stage._unpin = () => { if (pinned) unpin(); };                    // always the latest run's state
+  if (!stage.dataset.esc) {                                         // one Esc listener per component, not one per rerun
+    stage.dataset.esc = '1';                                        // (parentElement is a shadow root, so flags live on .stage)
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && stage.isConnected) stage._unpin(); });
+  }
   body.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.exclude) setTriggerValue('exclude', b.dataset.exclude);
-    else if (b.dataset.unpin !== undefined) { pinned = null; rest(); }
+    else if (b.dataset.unpin !== undefined) unpin();
     else if (b.dataset.word) { pinned = byWord.get(b.dataset.word); stage.classList.add('pinned'); show(pinned); }
   };
   rest();

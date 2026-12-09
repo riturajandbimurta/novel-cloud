@@ -171,6 +171,11 @@ a:hover { text-decoration-color: currentColor; }
   .stat { flex-basis: 100%; padding: .35rem .6rem; display: flex; align-items: baseline; gap: .45rem; }
   .stat b { font-size: 1.05rem; display: inline; }
 }
+/* Touch screens: drop the endless animations (drift, lamp glow, shine) so scrolling stays smooth */
+@media (hover: none) {
+  .hero .art { animation: settle 1.4s var(--rise) both; }
+  .hero .art::after, .saved-chip { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 <div class="hero">
