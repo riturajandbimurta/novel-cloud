@@ -110,14 +110,14 @@ def title_plate(title, author):
     centre_x, width = 512, 685
 
     for size in range(96, 35, -6):                   # largest size at which the title fits
-        title_font = ImageFont.truetype(str(S.FONTS / "CrimsonText-SemiBold.ttf"), size)
+        title_font = ImageFont.truetype(str(S.FONTS / "Literata-SemiBold.ttf"), size)
         lines = wrap(title, title_font, width)
         if len(lines) * size * 1.15 <= 620:
             break
     if len(lines) > 9:                               # very long titles: cut and mark
         lines = lines[:9]
         lines[-1] += " …"
-    author_font = ImageFont.truetype(str(S.FONTS / "CrimsonText-Italic.ttf"), 64)
+    author_font = ImageFont.truetype(str(S.FONTS / "Literata-Medium.ttf"), 56)
     author_lines = wrap(author, author_font, width) if author else []
 
     block_height = len(lines) * size * 1.15 + 70 + len(author_lines) * 76

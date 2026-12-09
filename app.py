@@ -43,12 +43,14 @@ def cached_counts(text, extra_words):
 
 
 @st.cache_data(show_spinner=False)
-def cached_cloud_with_boxes(freqs, shape, accent, max_words, colours, horizontal, background):
+def cached_cloud_with_boxes(freqs, shape, accent, max_words, colours, horizontal, background, font):
+    # font is part of the cache key: changing settings.CLOUD_FONT redraws instead of serving old clouds
     return pictures.build_cloud(freqs, shape, accent, max_words, colours, horizontal, background)
 
 
 @st.cache_data(show_spinner=False)
-def cached_cover(book_id, title, author):
+def cached_cover(book_id, title, author, font):
+    # font is part of the cache key, so drawn title plates follow a font change too
     return pictures.cover_image(book_id, title, author)
 
 
@@ -68,6 +70,9 @@ def page_style_and_banner():
 [data-testid="stHeader"] { background: rgba(246, 233, 214, .92); }
 [data-testid="stMainBlockContainer"] { max-width: 1240px; padding: 3.5rem clamp(1rem, 4vw, 3rem) 3rem; }
 [data-testid="stMetricValue"], [data-testid="stDataFrame"] { font-variant-numeric: tabular-nums; }
+/* Type finish: smoothing, and tighter tracking as headings get bigger (both skills' rules) */
+html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2 { letter-spacing: -.02em; } h3 { letter-spacing: -.01em; }
 [data-testid="stMetricValue"] { color: var(--teal); }
 
 /* Sidebar: a teal spine on the left edge and teal section labels */
@@ -79,7 +84,7 @@ def page_style_and_banner():
 /* the banner's cream is peachier than the paper; this pulls it to the paper's tone so no tinted box shows */
 .hero .art { position: absolute; inset: 0 0 0 50%; background: url('app/static/banner.webp') right bottom / contain no-repeat; filter: saturate(.6) brightness(1.04); }
 .hero .title { position: absolute; left: 0; top: 16%; max-width: 48%; z-index: 1; }
-.hero h1 { margin: 0; padding: 0; font-size: clamp(1.8rem, 3.2vw, 2.8rem); line-height: 1.08; letter-spacing: -.015em; }
+.hero h1 { margin: 0; padding: 0; font-size: clamp(1.8rem, 3.2vw, 2.8rem); line-height: 1.08; letter-spacing: -.025em; }
 .author { margin: -.4rem 0 .6rem; font-size: 1.05rem; color: #5A4E42; }
 .hero .title p { margin: .8rem 0 0; padding-top: .6rem; border-top: 2px solid var(--teal); max-width: 22rem; color: #5A4E42; font-size: .95rem; }
 /* Motion layer (from MotionSites "Shelf Hero": paper, tactile, a book turned towards you). CSS only, plays once on load. */
@@ -104,7 +109,7 @@ def page_style_and_banner():
 .stat { flex: 1 1 9rem; min-width: 0; padding: .7rem .9rem; border-radius: 12px; background: rgba(31, 107, 102, .07);
   border: 1px solid rgba(31, 107, 102, .14); animation: fadeRise .7s var(--rise) both; }
 .stat:nth-child(2) { animation-delay: .1s; } .stat:nth-child(3) { animation-delay: .2s; }
-.stat b { display: block; font-family: Literata, Georgia, serif; font-weight: 600; font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+.stat b { display: block; font-family: Literata, Georgia, serif; font-weight: 500; font-size: clamp(1.25rem, 2.2vw, 1.7rem); letter-spacing: -.02em;
   line-height: 1.15; color: var(--teal); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .stat span { font-size: .8rem; color: #5A4E42; }
 /* Tabs: the panel fades up when you switch */
@@ -254,7 +259,7 @@ def book_header(book, total, source, counts):
     # key per book: a new book mounts a new container, so the entrance animation plays again
     left, right = st.container(key=f"book-{book.name}").columns([1, 5], gap="large")
     with left:
-        cover, is_gutenberg_cover = cached_cover(book.name, book["Title"], book["Author"])
+        cover, is_gutenberg_cover = cached_cover(book.name, book["Title"], book["Author"], S.CLOUD_FONT.name)
         st.image(cover, width=140,    # fixed: "stretch" blew the small cover up to full width on phones
                  caption="Cover from Project Gutenberg" if is_gutenberg_cover else f"Title plate for {book['Title']}")
     with right:
@@ -378,7 +383,7 @@ def main():
         with st.spinner("Drawing the word cloud…"):
             background = S.CLOUD_BACKGROUNDS.get(colour_style, S.CREAM)
             outline = S.OXBLOOD if background != S.CREAM else accent     # brass and teal outlines vanish on aqua
-            png, boxes = cached_cloud_with_boxes(tuple(top), shape, outline, max_words, colours, horizontal, background)
+            png, boxes = cached_cloud_with_boxes(tuple(top), shape, outline, max_words, colours, horizontal, background, S.CLOUD_FONT.name)
         word_lens(png, boxes, counts, total, key=f"lens-{book.name}", on_exclude=exclude_from_lens(f"lens-{book.name}"))
         st.download_button("Download PNG", png, file_name=f"cloud_{book.name}.png", mime="image/png")
     with tab_freq:

@@ -103,7 +103,7 @@ COLOURMAP_LIGHTEST = 0.72           # stop before the pale end of a colour map; 
 MAX_WORDS = (50, 400, 200)          # slider: lowest, highest, starting value
 # Share of words drawn horizontally. The wordcloud library draws only horizontal and vertical words.
 ANGLES = {"Mostly horizontal": 0.9, "Mixed": 0.65, "Half vertical": 0.5, "Horizontal only": 1.0}
-CLOUD_FONT = FONTS / "CrimsonText-SemiBold.ttf"
+CLOUD_FONT = FONTS / "Literata-SemiBold.ttf"   # same face as the page headings (Latin subset from Fontsource, OFL)
 RANDOM_SEED = 42                    # same seed = same layout each time for the same settings
 
 # ---------------------------------------------------------------------------

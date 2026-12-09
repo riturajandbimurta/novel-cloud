@@ -57,7 +57,7 @@ CSS = """
 .body { animation: swap .35s cubic-bezier(.22,1,.36,1) both; }
 .eyebrow { font-size: .78rem; color: #1F6B66; font-weight: 600; margin: 0 0 .5rem; }
 .hint { font-size: .9rem; color: #5A4E42; margin: 0 0 .9rem; line-height: 1.45; }
-.word { font-family: Literata, Georgia, serif; font-weight: 600; font-size: clamp(1.6rem, 4cqi, 2.2rem);
+.word { font-family: Literata, Georgia, serif; font-weight: 500; letter-spacing: -.02em; font-size: clamp(1.6rem, 4cqi, 2.2rem);
   line-height: 1.1; color: #7A1F2B; margin: 0 0 .15rem; overflow-wrap: anywhere; }
 .rank { font-size: .85rem; color: #5A4E42; margin: 0 0 1rem; }
 .row { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem 0;
