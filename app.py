@@ -249,7 +249,9 @@ def main():
         st.sidebar.warning("No catalog could be loaded, so only a few classics are listed.")
         catalog = analysis.featured_catalog()
     else:
-        st.sidebar.caption(f"Catalog: {source} · {len(catalog):,} English books")
+        saved = len(list(S.TEXTS_DIR.glob("*.txt"))) if S.TEXTS_DIR.exists() else 0
+        st.sidebar.caption(f"{len(catalog):,} English books listed · {saved} saved in the app "
+                           "(always work; others download from Gutenberg)")
 
     # Step 2: the reader picks a book and the settings
     book = choose_book(catalog)
@@ -268,10 +270,8 @@ def main():
                    "audio or page images. Try searching for another edition of the same title.")
         st.stop()
     except analysis.GutenbergUnreachable:
-        st.image(str(S.ASSETS / "closed.webp"), width=300,
-                 caption="An owl asleep on a pile of books: the library is closed for now.")
-        st.error("This book is not in the local dataset and Project Gutenberg is not responding. "
-                 "Please try again in a few minutes.")
+        st.info(f"**{book['Title']}** isn't saved in this app, and it couldn't be downloaded from "
+                "Project Gutenberg just now. Try Retry, or pick one of the saved books.")
         st.button("Retry")    # clicking reruns the page, and the failed download was not cached
         st.stop()
 
