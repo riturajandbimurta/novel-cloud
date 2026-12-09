@@ -77,12 +77,29 @@ def build_cloud(freqs, shape, accent, max_words, colours, horizontal, background
     ).generate_from_frequencies(dict(freqs))
 
     image = wc.to_image()
+    crop = (0, 0, image.width, image.height)
     if mask is not None:                             # crop the empty bands around wide or tall shapes
         ys, xs = np.where(mask == 0)
         pad = 10
-        image = image.crop((max(0, (xs.min() - pad) * 2), max(0, (ys.min() - pad) * 2),
-                            min(image.width, (xs.max() + pad) * 2), min(image.height, (ys.max() + pad) * 2)))
-    return png_bytes(image)
+        crop = (max(0, (xs.min() - pad) * 2), max(0, (ys.min() - pad) * 2),
+                min(image.width, (xs.max() + pad) * 2), min(image.height, (ys.max() + pad) * 2))
+        image = image.crop(crop)
+    return png_bytes(image), word_boxes(wc, crop)
+
+
+def word_boxes(wc, crop):
+    """Where each word was drawn, for the interactive cloud: [word, x, y, w, h] as fractions of the
+    final (cropped) image, measured the same way WordCloud.to_image draws them."""
+    draw = ImageDraw.Draw(Image.new("L", (1, 1)))
+    left, top, right, bottom = crop
+    width, height = right - left, bottom - top
+    boxes = []
+    for (word, _), size, (y, x), orientation, _ in wc.layout_:
+        font = ImageFont.TransposedFont(ImageFont.truetype(wc.font_path, int(size * wc.scale)), orientation=orientation)
+        x0, y0, x1, y1 = draw.textbbox((int(x * wc.scale), int(y * wc.scale)), word, font=font)
+        boxes.append([word, round((x0 - left) / width, 4), round((y0 - top) / height, 4),
+                      round((x1 - x0) / width, 4), round((y1 - y0) / height, 4)])
+    return boxes
 
 
 def title_plate(title, author):

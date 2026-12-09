@@ -19,6 +19,7 @@ from PIL import Image
 import analysis
 import pictures
 import settings as S
+from word_lens import word_lens
 
 # ---------------------------------------------------------------------------
 # Cached versions of the slow steps
@@ -122,9 +123,6 @@ def page_style_and_banner():
 /* Book header and results sit on soft paper cards, so the page has depth instead of one flat sheet */
 [class*="st-key-book-"], [class*="st-key-results-"] { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
   padding: clamp(1rem, 2.2vw, 1.75rem); box-shadow: 0 1px 2px rgba(31,27,22,.04), 0 12px 32px -18px rgba(31,27,22,.25); }
-[class*="st-key-results-"] [data-testid="stImage"] { overflow: hidden; border-radius: 12px; }
-[class*="st-key-results-"] [data-testid="stImage"] img { border-radius: 12px; animation: blurRise 1s var(--rise) both; transition: transform .6s var(--rise); }
-[class*="st-key-results-"] [data-testid="stImage"] img:hover { transform: scale(1.02); }
 /* Signature: the cover stands half-turned like a book pulled from the shelf, its spine edge showing; hover turns it to face you */
 [class*="st-key-book-"] [data-testid="stImage"] { perspective: 900px; }
 [class*="st-key-book-"] img { border-radius: 2px 6px 6px 2px; border-left: 5px solid #3B2B22; transform-origin: left center;
@@ -229,7 +227,8 @@ def cloud_settings():
     st.sidebar.subheader("Word cloud settings")
     low, high, start = S.MAX_WORDS
     max_words = st.sidebar.slider("Maximum words", low, high, start, step=25)
-    excluded = st.sidebar.text_input("Words to exclude (comma-separated)", S.DEFAULT_EXCLUDED,
+    st.session_state.setdefault("excluded", S.DEFAULT_EXCLUDED)
+    excluded = st.sidebar.text_input("Words to exclude (comma-separated)", key="excluded",
                                      help="Separate words with commas. Press Enter or click outside the box to apply.")
     colour_style = st.sidebar.selectbox(
         "Colour scheme", S.COLOUR_STYLES,
@@ -314,6 +313,17 @@ def frequency_tab(counts, total, colours, book_id):
 # The page, top to bottom
 # ---------------------------------------------------------------------------
 
+def exclude_from_lens(key):
+    """Callback for the word lens's "Exclude this word": adds the word to the sidebar's exclude box.
+    Runs before the rerun, which is when Streamlit allows changing a widget's value."""
+    def add():
+        word = (st.session_state.get(key) or {}).get("exclude")
+        words = [w.strip() for w in st.session_state["excluded"].split(",") if w.strip()]
+        if word and word not in words:
+            st.session_state["excluded"] = ", ".join(words + [word])
+    return add
+
+
 def main():
     st.set_page_config(page_title="Gutenberg Word Clouds", page_icon=Image.open(S.ASSETS / "favicon.png"),
                        layout="wide")
@@ -368,9 +378,8 @@ def main():
         with st.spinner("Drawing the word cloud…"):
             background = S.CLOUD_BACKGROUNDS.get(colour_style, S.CREAM)
             outline = S.OXBLOOD if background != S.CREAM else accent     # brass and teal outlines vanish on aqua
-            png = cached_cloud(tuple(top), shape, outline, max_words, colours, horizontal, background)
-        st.image(png, width="stretch",
-                 caption="Word size shows how often a word appears. Common words and the words you excluded are removed.")
+            png, boxes = cached_cloud(tuple(top), shape, outline, max_words, colours, horizontal, background)
+        word_lens(png, boxes, counts, total, key=f"lens-{book.name}", on_exclude=exclude_from_lens(f"lens-{book.name}"))
         st.download_button("Download PNG", png, file_name=f"cloud_{book.name}.png", mime="image/png")
     with tab_freq:
         frequency_tab(counts, total, colours, book.name)
