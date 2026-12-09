@@ -9,6 +9,8 @@ Streamlit reruns this whole file top to bottom every time the reader changes a c
 st.cache_data remembers results (the catalog, a downloaded book, a drawn cloud) so a rerun only
 redoes the steps whose inputs changed.
 """
+import re
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -123,13 +125,30 @@ a:hover { text-decoration-color: currentColor; }
 """, unsafe_allow_html=True)
 
 
+def saved_ids():
+    """IDs of books whose full text is saved in data/texts/ (file names like 1342.txt or pg1342.txt).
+    Not cached, so books downloaded during this run show up too."""
+    found = (re.search(r"\d+", p.stem) for p in S.TEXTS_DIR.glob("*.txt")) if S.TEXTS_DIR.exists() else ()
+    return {int(m.group()) for m in found if m}
+
+
 def choose_book(catalog):
     """Sidebar: browse every book A-Z with its ID, or search by title, author or ID.
+    Saved books (full text in the app) carry a ✓ and always work.
     Returns the chosen book's catalog row (with .name = its ID), or None."""
+    saved = saved_ids()
     st.sidebar.subheader("Choose a book")
+    st.sidebar.caption(f"✓ = one of the {len(saved)} books saved in the app; these always work. "
+                       "Others download from Project Gutenberg, which can fail.")
+    saved_only = st.sidebar.toggle("Saved books only")
     query = st.sidebar.text_input("Search title, author or Gutenberg ID",
                                   placeholder="e.g. Middlemarch, Dickens, or 1342").strip()
-    if query:
+    if saved_only:
+        books = catalog[catalog.index.isin(saved)]
+        if query:
+            books = books[books.index.isin(analysis.search(catalog, query).index)]
+        label = f"{len(books):,} saved books, A–Z"
+    elif query:
         books = analysis.search(catalog, query)
         label = f"{len(books):,} matching books, A–Z"
     else:
@@ -139,13 +158,14 @@ def choose_book(catalog):
         books = analysis.books_under(catalog, letter)
         label = f"{len(books):,} books under {letter}, A–Z"
     if books.empty:
-        st.sidebar.info(f'No books match "{query}".')
+        st.sidebar.info(f'No books match "{query}".' if query else "No saved books found.")
         return None
 
     ids = list(books.index)
     book_id = st.sidebar.selectbox(
         label, ids, index=ids.index(S.DEFAULT_BOOK_ID) if S.DEFAULT_BOOK_ID in ids else 0,
-        format_func=lambda i: f"{books.at[i, 'Title'][:80]} — {books.at[i, 'Author']} · #{i}")
+        format_func=lambda i: ("✓ " if i in saved else "") +
+                              f"{books.at[i, 'Title'][:80]} — {books.at[i, 'Author']} · #{i}")
     return catalog.loc[book_id]
 
 
@@ -249,9 +269,7 @@ def main():
         st.sidebar.warning("No catalog could be loaded, so only a few classics are listed.")
         catalog = analysis.featured_catalog()
     else:
-        saved = len(list(S.TEXTS_DIR.glob("*.txt"))) if S.TEXTS_DIR.exists() else 0
-        st.sidebar.caption(f"{len(catalog):,} English books listed · {saved} saved in the app "
-                           "(always work; others download from Gutenberg)")
+        st.sidebar.caption(f"{len(catalog):,} English books listed")
 
     # Step 2: the reader picks a book and the settings
     book = choose_book(catalog)
