@@ -43,7 +43,7 @@ def cached_counts(text, extra_words):
 
 
 @st.cache_data(show_spinner=False)
-def cached_cloud(freqs, shape, accent, max_words, colours, horizontal, background):
+def cached_cloud_with_boxes(freqs, shape, accent, max_words, colours, horizontal, background):
     return pictures.build_cloud(freqs, shape, accent, max_words, colours, horizontal, background)
 
 
@@ -378,7 +378,7 @@ def main():
         with st.spinner("Drawing the word cloud…"):
             background = S.CLOUD_BACKGROUNDS.get(colour_style, S.CREAM)
             outline = S.OXBLOOD if background != S.CREAM else accent     # brass and teal outlines vanish on aqua
-            png, boxes = cached_cloud(tuple(top), shape, outline, max_words, colours, horizontal, background)
+            png, boxes = cached_cloud_with_boxes(tuple(top), shape, outline, max_words, colours, horizontal, background)
         word_lens(png, boxes, counts, total, key=f"lens-{book.name}", on_exclude=exclude_from_lens(f"lens-{book.name}"))
         st.download_button("Download PNG", png, file_name=f"cloud_{book.name}.png", mime="image/png")
     with tab_freq:
